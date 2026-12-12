@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SVD Image Rank-k Explorer</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #181c26;
+      --panel-2: #202634;
+      --border: #2c3344;
+      --text: #e6e9ef;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --accent-hover: #3b76e8;
+      --green: #38c172;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    .upload-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #262e40;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    select, input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 12px;
+      transition: 0.15s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(79, 140, 255, 0.08);
+      color: var(--text);
+    }
+
+    .rank-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rank-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .rank-row label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      min-width: 110px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .rank-input {
+      width: 84px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .presets span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-right: 4px;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .canvas-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .canvas-frame {
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .canvas-frame canvas {
+      max-width: 100%;
+      max-height: 440px;
+      width: auto;
+      height: auto;
+      display: block;
+    }
+
+    .pixelated {
+      image-rendering: pixelated;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--amber);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status.active {
+      display: inline-flex;
+    }
+
+    .chart-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>SVD Image Rank-<i>k</i> Explorer</h1>
+        <p>Decomposes a grayscale image matrix <i>A</i> = <i>U</i>&Sigma;<i>V</i><sup>T</sup> and reconstructs the low-rank approximation <i>A</i><sub>k</sub> = &sum;<sub>i=1..k</sub> &sigma;<sub>i</sub> u<sub>i</sub> v<sub>i</sub><sup>T</sup>.</p>
+      </div>
+      <div id="statusBadge" class="status">Computing SVD...</div>
+    </header>
+
+    <!-- Upload & Settings -->
+    <section class="card">
+      <div class="controls-top">
+        <div class="upload-group">
+          <input type="file" id="fileInput" accept="image/*" hidden />
+          <button class="btn btn-primary" id="uploadBtn">Upload B&amp;W / Image</button>
+          <button class="btn" id="sampleGeoBtn">Sample: Geometric</button>
+          <button class="btn" id="sampleWaveBtn">Sample: Ripples</button>
+          <button class="btn" id="downloadBtn" disabled>Download Rank-k PNG</button>
+        </div>
+
+        <div class="upload-group">
+          <label class="select-wrap">
+            Max Size:
+            <select id="maxDimSelect">
+              <option value="128">128 px (Instant)</option>
+              <option value="200">200 px (Fast)</option>
+              <option value="256" selected>256 px (Balanced)</option>
+              <option value="320">320 px (Detailed)</option>
+              <option value="400">400 px (Slower)</option>
+            </select>
+          </label>
+          <label class="select-wrap" style="cursor:pointer;">
+            <input type="checkbox" id="pixelatedToggle" />
+            Crisp Pixels
+          </label>
+        </div>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        Drag &amp; drop an image file here, or click <b>Upload B&amp;W / Image</b> above (color images are automatically converted to grayscale luminance).
+      </div>
+    </section>
+
+    <!-- Rank k Controls -->
+    <section class="card rank-panel">
+      <div class="rank-row">
+        <label for="kRange">Rank <i>k</i>:</label>
+        <input type="range" id="kRange" min="1" max="1" value="1" disabled />
+        <input type="number" id="kInput" class="rank-input" min="1" max="1" value="1" disabled />
+        <span id="maxRankText" class="badge">max rank: -</span>
+      </div>
+      <div class="presets">
+        <span>Quick Rank:</span>
+        <button class="btn btn-sm preset-btn" data-k="1" disabled>k = 1</button>
+        <button class="btn btn-sm preset-btn" data-k="3" disabled>k = 3</button>
+        <button class="btn btn-sm preset-btn" data-k="5" disabled>k = 5</button>
+        <button class="btn btn-sm preset-btn" data-k="10" disabled>k = 10</button>
+        <button class="btn btn-sm preset-btn" data-k="20" disabled>k = 20</button>
+        <button class="btn btn-sm preset-btn" data-k="40" disabled>k = 40</button>
+        <button class="btn btn-sm preset-btn" data-k="80" disabled>k = 80</button>
+        <button class="btn btn-sm" id="fullRankBtn" disabled>Full Rank</button>
+      </div>
+    </section>
+
+    <!-- Metrics -->
+    <section class="metrics">
+      <div class="metric-box">
+        <div class="metric-label">Matrix Size</div>
+        <div class="metric-value" id="metricDim">-</div>
+        <div class="metric-sub" id="metricRank">Max rank r = -</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Energy Retained</div>
+        <div class="metric-value" id="metricEnergy">-</div>
+        <div class="metric-sub">Sum of &sigma;<sub>1..k</sub><sup>2</sup> / Total</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Data Kept (Rank-k)</div>
+        <div class="metric-value" id="metricStorage">-</div>
+        <div class="metric-sub" id="metricStorageSub">k(m + n + 1) vs m&times;n</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Reconstruction Error</div>
+        <div class="metric-value" id="metricRMSE">-</div>
+        <div class="metric-sub" id="metricPSNR">PSNR: -</div>
+      </div>
+    </section>
+
+    <!-- Primary Image Comparison -->
+    <section class="grid-2">
+      <div class="card canvas-card">
+        <div class="canvas-header">
+          <span>Original Grayscale Image (<i>A</i>)</span>
+          <span class="badge" id="origBadge">-</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="origCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card canvas-card">
+        <div class="canvas-header">
+          <span>Truncated SVD Result (<i>A</i><sub>k</sub>)</span>
+          <span class="badge" id="reconBadge">k = -</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="reconCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Residual Error & Spectrum -->
+    <section class="grid-2">
+      <div class="card canvas-card">
+        <div class="canvas-header">
+          <span>Absolute Error Map |<i>A</i> &minus; <i>A</i><sub>k</sub>| (3&times; Amplified)</span>
+          <span class="badge" id="diffBadge">Max diff: -</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="diffCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card canvas-card">
+        <div class="canvas-header">
+          <span>Singular Value Spectrum &amp; Cumulative Energy</span>
+          <span class="badge" id="sigmaBadge">&sigma;<sub>k</sub> = -</span>
+        </div>
+        <div class="canvas-frame" style="padding: 10px;">
+          <canvas id="chartCanvas" width="520" height="280" style="cursor: crosshair;"></canvas>
+        </div>
+        <div class="chart-note">Click or drag on the chart to pick rank <i>k</i>. Blue = log<sub>10</sub>(&sigma;<sub>i</sub>), Green = Cumulative Energy (%).</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // Pure JS Thin SVD (Golub-Reinsch / Householder + QR)
+    // Computes A (m x n) = U (m x r) * diag(w) * Vt (r x n)
+    // where r = min(m, n), sorted with w[0] >= w[1] >= ... >= 0
+    // =========================================================
+    function pythag(a, b) {
+      const absa = Math.abs(a);
+      const absb = Math.abs(b);
+      if (absa > absb) {
+        const r = absb / absa;
+        return absa * Math.sqrt(1.0 + r * r);
+      }
+      return absb === 0.0 ? 0.0 : absb * Math.sqrt(1.0 + (absa / absb) * (absa / absb));
+    }
+
+    function computeThinSVD(matrix, mOrig, nOrig) {
+      // Ensure m >= n by transposing if needed
+      const transposed = mOrig < nOrig;
+      const m = transposed ? nOrig : mOrig;
+      const n = transposed ? mOrig : nOrig;
+
+      const u = new Float64Array(m * n);
+      if (transposed) {
+        for (let i = 0; i < mOrig; i++) {
+          for (let j = 0; j < nOrig; j++) {
+            u[j * mOrig + i] = matrix[i * nOrig + j];
+          }
+        }
+      } else {
+        u.set(matrix);
+      }
+
+      const w = new Float64Array(n);
+      const v = new Float64Array(n * n);
+      const rv1 = new Float64Array(n);
+
+      // Check zero matrix
+      let maxAbs = 0;
+      for (let i = 0; i < u.length; i++) {
+        const a = Math.abs(u[i]);
+        if (a > maxAbs) maxAbs = a;
+      }
+      if (maxAbs === 0) {
+        for (let i = 0; i < n; i++) v[i * n + i] = 1;
+        return formatSVDResult(u, w, v, m, n, transposed);
+      }
+
+      let g = 0.0, scale = 0.0, anorm = 0.0;
+
+      // 1. Householder reduction to bidiagonal form
+      for (let i = 0; i < n; i++) {
+        const l = i + 1;
+        rv1[i] = scale * g;
+        g = 0.0;
+        let s = 0.0;
+        scale = 0.0;
+
+        for (let k = i; k < m; k++) scale += Math.abs(u[k * n + i]);
+        if (scale !== 0.0) {
+          for (let k = i; k < m; k++) {
+            const val = (u[k * n + i] /= scale);
+            s += val * val;
+          }
+          const f = u[i * n + i];
+          g = -Math.sqrt(s) * (f >= 0.0 ? 1.0 : -1.0);
+          const h = f * g - s;
+          u[i * n + i] = f - g;
+          for (let j = l; j < n; j++) {
+            let sum = 0.0;
+            for (let k = i; k < m; k++) sum += u[k * n + i] * u[k * n + j];
+            const f2 = sum / h;
+            for (let k = i; k < m; k++) u[k * n + j] += f2 * u[k * n + i];
+          }
+          for (let k = i; k < m; k++) u[k * n + i] *= scale;
+        }
+        w[i] = scale * g;
+
+        g = 0.0;
+        s = 0.0;
+        scale = 0.0;
+        if (i !== n - 1) {
+          for (let k = l; k < n; k++) scale += Math.abs(u[i * n + k]);
+          if (scale !== 0.0) {
+            for (let k = l; k < n; k++) {
+              const val = (u[i * n + k] /= scale);
+              s += val * val;
+            }
+            const f = u[i * n + l];
+            g = -Math.sqrt(s) * (f >= 0.0 ? 1.0 : -1.0);
+            const h = f * g - s;
+            u[i * n + l] = f - g;
+            for (let k = l; k < n; k++) rv1[k] = u[i * n + k] / h;
+            for (let j = l; j < m; j++) {
+              let sum = 0.0;
+              for (let k = l; k < n; k++) sum += u[j * n + k] * u[i * n + k];
+              for (let k = l; k < n; k++) u[j * n + k] += sum * rv1[k];
+            }
+            for (let k = l; k < n; k++) u[i * n + k] *= scale;
+          }
+        }
+        anorm = Math.max(anorm, Math.abs(w[i]) + Math.abs(rv1[i]));
+      }
+
+      // 2. Accumulation of right-hand transformations (V)
+      let l = n;
+      for (let i = n - 1; i >= 0; i--) {
+        if (i < n - 1) {
+          if (g !== 0.0) {
+            for (let j = l; j < n; j++) {
+              v[j * n + i] = (u[i * n + j] / u[i * n + l]) / g;
+            }
+            for (let j = l; j < n; j++) {
+              let sum = 0.0;
+              for (let k = l; k < n; k++) sum += u[i * n + k] * v[k * n + j];
+              for (let k = l; k < n; k++) v[k * n + j] += sum * v[k * n + i];
+            }
+          }
+          for (let j = l; j < n; j++) {
+            v[i * n + j] = 0.0;
+            v[j * n + i] = 0.0;
+          }
+        }
+        v[i * n + i] = 1.0;
+        g = rv1[i];
+        l = i;
+      }
+
+      // 3. Accumulation of left-hand transformations (U)
+      for (let i = n - 1; i >= 0; i--) {
+        const lCol = i + 1;
+        g = w[i];
+        for (let j = lCol; j < n; j++) u[i * n + j] = 0.0;
+        if (g !== 0.0) {
+          g = 1.0 / g;
+          for (let j = lCol; j < n; j++) {
+            let sum = 0.0;
+            for (let k = lCol; k < m; k++) sum += u[k * n + i] * u[k * n + j];
+            const f = (sum / u[i * n + i]) * g;
+            for (let k = i; k < m; k++) u[k * n + j] += f * u[k * n + i];
+          }
+          for (let j = i; j < m; j++) u[j * n + i] *= g;
+        } else {
+          for (let j = i; j < m; j++) u[j * n + i] = 0.0;
+        }
+        u[i * n + i] += 1.0;
+      }
+
+      // 4. Diagonalization of the bidiagonal form
+      const tol = 1e-13 * anorm;
+      for (let k = n - 1; k >= 0; k--) {
+        for (let its = 0; its < 50; its++) {
+          let flag = true;
+          let nm = 0;
+          let lIdx = 0;
+          for (lIdx = k; lIdx >= 0; lIdx--) {
+            nm = lIdx - 1;
+            if (lIdx === 0 || Math.abs(rv1[lIdx]) <= tol) {
+              flag = false;
+              break;
+            }
+            if (Math.abs(w[nm]) <= tol) break;
+          }
+          if (flag) {
+            let c = 0.0, s = 1.0;
+            for (let i = lIdx; i <= k; i++) {
+              const f = s * rv1[i];
+              rv1[i] = c * rv1[i];
+              if (Math.abs(f) <= tol) break;
+              g = w[i];
+              let h = pythag(f, g);
+              w[i] = h;
+              h = 1.0 / h;
+              c = g * h;
+              s = -f * h;
+              for (let j = 0; j < m; j++) {
+                const y = u[j * n + nm];
+                const z = u[j * n + i];
+                u[j * n + nm] = y * c + z * s;
+                u[j * n + i] = z * c - y * s;
+              }
+            }
+          }
+          let z = w[k];
+          if (lIdx === k) {
+            if (z < 0.0) {
+              w[k] = -z;
+              for (let j = 0; j < n; j++) v[j * n + k] = -v[j * n + k];
+            }
+            break;
+          }
+          let x = w[lIdx];
+          nm = k - 1;
+          let y = w[nm];
+          g = rv1[nm];
+          let h = rv1[k];
+          let f = ((y - z) * (y + z) + (g - h) * (g + h)) / (2.0 * h * y);
+          g = pythag(f, 1.0);
+          f = ((x - z) * (x + z) + h * (y / (f + Math.abs(g) * (f >= 0.0 ? 1.0 : -1.0)) - h)) / x;
+          let c = 1.0, s = 1.0;
+          for (let j = lIdx; j <= nm; j++) {
+            const i = j + 1;
+            g = rv1[i];
+            y = w[i];
+            h = s * g;
+            g = c * g;
+            z = pythag(f, h);
+            rv1[j] = z;
+            c = f / z;
+            s = h / z;
+            f = x * c + g * s;
+            g = g * c - x * s;
+            h = y * s;
+            y *= c;
+            for (let jj = 0; jj < n; jj++) {
+              const xx = v[jj * n + j];
+              const zz = v[jj * n + i];
+              v[jj * n + j] = xx * c + zz * s;
+              v[jj * n + i] = zz * c - xx * s;
+            }
+            z = pythag(f, h);
+            w[j] = z;
+            if (z !== 0.0) {
+              z = 1.0 / z;
+              c = f * z;
+              s = h * z;
+            }
+            f = c * g + s * y;
+            x = c * y - s * g;
+            for (let jj = 0; jj < m; jj++) {
+              const yy = u[jj * n + j];
+              const zz = u[jj * n + i];
+              u[jj * n + j] = yy * c + zz * s;
+              u[jj * n + i] = zz * c - yy * s;
+            }
+          }
+          rv1[lIdx] = 0.0;
+          rv1[k] = f;
+          w[k] = x;
+        }
+      }
+
+      return formatSVDResult(u, w, v, m, n, transposed);
+    }
+
+    // Sort singular values descending and store Ut (r x mOrig) and Vt (r x nOrig)
+    // in row-major order per rank s for ultra-fast cache-friendly reconstruction.
+    function formatSVDResult(u, w, v, m, n, transposed) {
+      const r = n; // since m >= n
+      const order = Array.from({ length: r }, (_, i) => i);
+      order.sort((a, b) => w[b] - w[a]);
+
+      const wSorted = new Float64Array(r);
+      const mOrig = transposed ? n : m;
+      const nOrig = transposed ? m : n;
+
+      // Ut[s * mOrig + i] = left singular vector s at row i
+      // Vt[s * nOrig + j] = right singular vector s at col j
+      const Ut = new Float64Array(r * mOrig);
+      const Vt = new Float64Array(r * nOrig);
+
+      for (let s = 0; s < r; s++) {
+        const idx = order[s];
+        wSorted[s] = Math.max(0, w[idx]);
+        if (!transposed) {
+          for (let i = 0; i < m; i++) Ut[s * mOrig + i] = u[i * n + idx];
+          for (let j = 0; j < n; j++) Vt[s * nOrig + j] = v[j * n + idx];
+        } else {
+          // A = V * diag(w) * U^T
+          for (let i = 0; i < n; i++) Ut[s * mOrig + i] = v[i * n + idx];
+          for (let j = 0; j < m; j++) Vt[s * nOrig + j] = u[j * n + idx];
+        }
+      }
+
+      // Precompute cumulative squared energy
+      const cumEnergy = new Float64Array(r);
+      let totalEnergy = 0;
+      for (let s = 0; s < r; s++) {
+        totalEnergy += wSorted[s] * wSorted[s];
+        cumEnergy[s] = totalEnergy;
+      }
+
+      return { Ut, w: wSorted, Vt, m: mOrig, n: nOrig, r, cumEnergy, totalEnergy };
+    }
+
+    // =========================================================
+    // App State & DOM Elements
+    // =========================================================
+    const state = {
+      sourceImage: null, // HTMLImageElement or HTMLCanvasElement
+      gray: null,        // Float64Array(m * n)
+      svd: null,         // { Ut, w, Vt, m, n, r, cumEnergy, totalEnergy }
+      k: 10
+    };
+
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const dropzone = document.getElementById("dropzone");
+    const sampleGeoBtn = document.getElementById("sampleGeoBtn");
+    const sampleWaveBtn = document.getElementById("sampleWaveBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const maxDimSelect = document.getElementById("maxDimSelect");
+    const pixelatedToggle = document.getElementById("pixelatedToggle");
+    const statusBadge = document.getElementById("statusBadge");
+
+    const kRange = document.getElementById("kRange");
+    const kInput = document.getElementById("kInput");
+    const maxRankText = document.getElementById("maxRankText");
+    const presetBtns = document.querySelectorAll(".preset-btn");
+    const fullRankBtn = document.getElementById("fullRankBtn");
+
+    const origCanvas = document.getElementById("origCanvas");
+    const reconCanvas = document.getElementById("reconCanvas");
+    const diffCanvas = document.getElementById("diffCanvas");
+    const chartCanvas = document.getElementById("chartCanvas");
+
+    const origBadge = document.getElementById("origBadge");
+    const reconBadge = document.getElementById("reconBadge");
+    const diffBadge = document.getElementById("diffBadge");
+    const sigmaBadge = document.getElementById("sigmaBadge");
+
+    const metricDim = document.getElementById("metricDim");
+    const metricRank = document.getElementById("metricRank");
+    const metricEnergy = document.getElementById("metricEnergy");
+    const metricStorage = document.getElementById("metricStorage");
+    const metricStorageSub = document.getElementById("metricStorageSub");
+    const metricRMSE = document.getElementById("metricRMSE");
+    const metricPSNR = document.getElementById("metricPSNR");
+
+    // =========================================================
+    // Image Loading & Sample Generators
+    // =========================================================
+    function processSourceImage(srcEl) {
+      state.sourceImage = srcEl;
+      const maxDim = parseInt(maxDimSelect.value, 10);
+
+      const srcW = srcEl.naturalWidth || srcEl.width;
+      const srcH = srcEl.naturalHeight || srcEl.height;
+      const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+      const n = Math.max(1, Math.round(srcW * scale)); // width (columns)
+      const m = Math.max(1, Math.round(srcH * scale)); // height (rows)
+
+      origCanvas.width = n;
+      origCanvas.height = m;
+      const ctx = origCanvas.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, n, m);
+      ctx.drawImage(srcEl, 0, 0, n, m);
+
+      const imgData = ctx.getImageData(0, 0, n, m);
+      const data = imgData.data;
+      const gray = new Float64Array(m * n);
+
+      for (let i = 0; i < m * n; i++) {
+        const idx = i * 4;
+        const y = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        gray[i] = y;
+        const gByte = Math.round(y);
+        data[idx] = gByte;
+        data[idx + 1] = gByte;
+        data[idx + 2] = gByte;
+        data[idx + 3] = 255;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      state.gray = gray;
+
+      origBadge.textContent = `${n} × ${m} px`;
+      statusBadge.classList.add("active");
+
+      // Yield to browser so "Computing SVD..." renders before heavy math
+      setTimeout(() => {
+        const t0 = performance.now();
+        state.svd = computeThinSVD(gray, m, n);
+        const dt = (performance.now() - t0).toFixed(0);
+        statusBadge.classList.remove("active");
+
+        const r = state.svd.r;
+        kRange.disabled = false;
+        kInput.disabled = false;
+        downloadBtn.disabled = false;
+        fullRankBtn.disabled = false;
+        kRange.max = r;
+        kInput.max = r;
+        maxRankText.textContent = `max rank: ${r} (${dt} ms)`;
+
+        presetBtns.forEach(btn => {
+          const val = parseInt(btn.dataset.k, 10);
+          btn.disabled = val > r;
+        });
+
+        // Default k: ~15% of r or 15, clamped
+        const defaultK = Math.min(r, Math.max(1, Math.min(20, Math.round(r * 0.12))));
+        setRank(defaultK);
+      }, 25);
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        processSourceImage(img);
+      };
+      img.src = url;
+    }
+
+    function generateSample(type) {
+      const size = 256;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+
+      if (type === "geo") {
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, "#151515");
+        grad.addColorStop(1, "#e8e8e8");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Checker band
+        for (let y = 20; y < 100; y += 20) {
+          for (let x = 20; x < 120; x += 20) {
+            ctx.fillStyle = ((x + y) / 20) % 2 === 0 ? "#ffffff" : "#111111";
+            ctx.fillRect(x, y, 20, 20);
+          }
+        }
+
+        // Circle
+        ctx.beginPath();
+        ctx.arc(178, 86, 48, 0, Math.PI * 2);
+        ctx.fillStyle = "#222";
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+
+        // Diagonal bars & text
+        ctx.save();
+        ctx.translate(128, 185);
+        ctx.rotate(-0.22);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(-95, -24, 190, 48);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SVD RANK", 0, 1);
+        ctx.restore();
+      } else {
+        const img = ctx.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const dx = x - size / 2;
+            const dy = y - size / 2;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const v =
+              128 +
+              70 * Math.cos(dist * 0.16) * Math.exp(-dist / 170) +
+              45 * Math.sin(x * 0.08) * Math.cos(y * 0.08);
+            const b = Math.max(0, Math.min(255, Math.round(v)));
+            const idx = (y * size + x) * 4;
+            img.data[idx] = b;
+            img.data[idx + 1] = b;
+            img.data[idx + 2] = b;
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      processSourceImage(c);
+    }
+
+    // =========================================================
+    // Rank-k Reconstruction & Rendering
+    // =========================================================
+    function setRank(newK) {
+      if (!state.svd) return;
+      const r = state.svd.r;
+      const k = Math.max(1, Math.min(r, Math.round(Number(newK) || 1)));
+      state.k = k;
+      kRange.value = k;
+      kInput.value = k;
+      renderReconstruction();
+    }
+
+    function renderReconstruction() {
+      const { Ut, w, Vt, m, n, r, cumEnergy, totalEnergy } = state.svd;
+      const k = state.k;
+      const orig = state.gray;
+
+      // Reconstruct A_k = sum_{s=0}^{k-1} w_s * u_s * v_s^T
+      const recon = new Float64Array(m * n);
+      for (let s = 0; s < k; s++) {
+        const sigma = w[s];
+        if (sigma === 0) break;
+        const uOffset = s * m;
+        const vOffset = s * n;
+        for (let i = 0; i < m; i++) {
+          const uScaled = sigma * Ut[uOffset + i];
+          const rowOffset = i * n;
+          for (let j = 0; j < n; j++) {
+            recon[rowOffset + j] += uScaled * Vt[vOffset + j];
+          }
+        }
+      }
+
+      // Draw reconCanvas & diffCanvas + compute error metrics
+      reconCanvas.width = n;
+      reconCanvas.height = m;
+      diffCanvas.width = n;
+      diffCanvas.height = m;
+
+      const rCtx = reconCanvas.getContext("2d");
+      const dCtx = diffCanvas.getContext("2d");
+      const rImg = rCtx.createImageData(n, m);
+      const dImg = dCtx.createImageData(n, m);
+
+      let sumSqErr = 0;
+      let maxDiff = 0;
+
+      for (let i = 0; i < m * n; i++) {
+        const clamped = Math.max(0, Math.min(255, Math.round(recon[i])));
+        const diff = Math.abs(orig[i] - clamped);
+        sumSqErr += diff * diff;
+        if (diff > maxDiff) maxDiff = diff;
+
+        const idx = i * 4;
+        rImg.data[idx] = clamped;
+        rImg.data[idx + 1] = clamped;
+        rImg.data[idx + 2] = clamped;
+        rImg.data[idx + 3] = 255;
+
+        // 3x amplified residual map for visibility
+        const dVal = Math.min(255, Math.round(diff * 3));
+        dImg.data[idx] = dVal;
+        dImg.data[idx + 1] = Math.round(dVal * 0.45);
+        dImg.data[idx + 2] = Math.round(dVal * 0.25);
+        dImg.data[idx + 3] = 255;
+      }
+
+      rCtx.putImageData(rImg, 0, 0);
+      dCtx.putImageData(dImg, 0, 0);
+
+      // Update Metrics & Badges
+      const mse = sumSqErr / (m * n);
+      const rmse = Math.sqrt(mse);
+      const psnr = mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse);
+      const energyPct = totalEnergy > 0 ? (cumEnergy[k - 1] / totalEnergy) * 100 : 100;
+
+      const origValues = m * n;
+      const svdValues = k * (m + n + 1);
+      const ratioPct = (svdValues / origValues) * 100;
+
+      reconBadge.textContent = `k = ${k} / ${r}`;
+      diffBadge.textContent = `Max diff: ${maxDiff.toFixed(0)}`;
+      sigmaBadge.textContent = `σ_${k} = ${w[k - 1].toFixed(2)}`;
+
+      metricDim.textContent = `${m} × ${n}`;
+      metricRank.textContent = `Max rank r = ${r}`;
+      metricEnergy.textContent = `${energyPct.toFixed(2)}%`;
+      metricStorage.textContent = `${ratioPct.toFixed(1)}%`;
+      metricStorageSub.textContent = `${svdValues.toLocaleString()} vs ${origValues.toLocaleString()} vals`;
+      metricRMSE.textContent = `RMSE: ${rmse.toFixed(2)}`;
+      metricPSNR.textContent = `PSNR: ${psnr === Infinity ? "∞" : psnr.toFixed(2) + " dB"}`;
+
+      drawChart();
+    }
+
+    function drawChart() {
+      const { w, r, cumEnergy, totalEnergy } = state.svd;
+      const k = state.k;
+      const ctx = chartCanvas.getContext("2d");
+      const W = chartCanvas.width;
+      const H = chartCanvas.height;
+
+      ctx.fillStyle = "#090b10";
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = { l: 44, r: 44, t: 18, b: 30 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      // Grid lines
+      ctx.strokeStyle = "#1e2433";
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.t + (plotH * g) / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(W - pad.r, y);
+        ctx.stroke();
+      }
+
+      // Compute log10 singular value range
+      const logW = new Float64Array(r);
+      let maxLog = -Infinity;
+      let minLog = Infinity;
+      for (let i = 0; i < r; i++) {
+        const lv = Math.log10(Math.max(w[i], 1e-6));
+        logW[i] = lv;
+        if (lv > maxLog) maxLog = lv;
+        if (lv < minLog) minLog = lv;
+      }
+      if (maxLog === minLog) maxLog = minLog + 1;
+
+      const xFor = (idx) => pad.l + (r === 1 ? plotW / 2 : (idx / (r - 1)) * plotW);
+
+      // Highlight retained region [0 .. k-1]
+      const kX = xFor(k - 1);
+      ctx.fillStyle = "rgba(79, 140, 255, 0.12)";
+      ctx.fillRect(pad.l, pad.t, kX - pad.l, plotH);
+
+      // Plot log10(sigma) curve (Blue)
+      ctx.strokeStyle = "#4f8cff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < r; i++) {
+        const x = xFor(i);
+        const norm = (logW[i] - minLog) / (maxLog - minLog);
+        const y = pad.t + plotH * (1 - norm);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Plot Cumulative Energy % curve (Green)
+      ctx.strokeStyle = "#38c172";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < r; i++) {
+        const x = xFor(i);
+        const pct = totalEnergy > 0 ? cumEnergy[i] / totalEnergy : 1;
+        const y = pad.t + plotH * (1 - pct);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Current rank k vertical line
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(kX, pad.t);
+      ctx.lineTo(kX, pad.t + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Axes labels
+      ctx.fillStyle = "#9aa3b2";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("100%", W - pad.r + 6, pad.t + 8);
+      ctx.fillText("0%", W - pad.r + 6, pad.t + plotH);
+
+      ctx.textAlign = "right";
+      ctx.fillText(maxLog.toFixed(1), pad.l - 6, pad.t + 8);
+      ctx.fillText(minLog.toFixed(1), pad.l - 6, pad.t + plotH);
+
+      ctx.textAlign = "center";
+      ctx.fillText("1", pad.l, H - 10);
+      ctx.fillText(`k = ${k}`, Math.min(W - pad.r - 18, Math.max(pad.l + 18, kX)), H - 10);
+      ctx.fillText(`${r}`, W - pad.r, H - 10);
+    }
+
+    // =========================================================
+    // Event Listeners
+    // =========================================================
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    sampleGeoBtn.addEventListener("click", () => generateSample("geo"));
+    sampleWaveBtn.addEventListener("click", () => generateSample("wave"));
+
+    maxDimSelect.addEventListener("change", () => {
+      if (state.sourceImage) processSourceImage(state.sourceImage);
+    });
+
+    pixelatedToggle.addEventListener("change", () => {
+      const on = pixelatedToggle.checked;
+      [origCanvas, reconCanvas, diffCanvas].forEach(c => c.classList.toggle("pixelated", on));
+    });
+
+    kRange.addEventListener("input", () => setRank(kRange.value));
+    kInput.addEventListener("change", () => setRank(kInput.value));
+    kInput.addEventListener("keyup", (e) => {
+      if (e.key === "Enter") setRank(kInput.value);
+    });
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener("click", () => setRank(btn.dataset.k));
+    });
+    fullRankBtn.addEventListener("click", () => {
+      if (state.svd) setRank(state.svd.r);
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!state.svd) return;
+      const a = document.createElement("a");
+      a.download = `svd-rank-${state.k}.png`;
+      a.href = reconCanvas.toDataURL("image/png");
+      a.click();
+    });
+
+    // Interactive chart clicking / dragging to select k
+    let draggingChart = false;
+    function pickRankFromChart(e) {
+      if (!state.svd) return;
+      const rect = chartCanvas.getBoundingClientRect();
+      const padL = 44, padR = 44;
+      const scaleX = chartCanvas.width / rect.width;
+      const x = (e.clientX - rect.left) * scaleX;
+      const plotW = chartCanvas.width - padL - padR;
+      const t = Math.max(0, Math.min(1, (x - padL) / plotW));
+      const newK = Math.round(1 + t * (state.svd.r - 1));
+      setRank(newK);
+    }
+    chartCanvas.addEventListener("mousedown", (e) => { draggingChart = true; pickRankFromChart(e); });
+    window.addEventListener("mousemove", (e) => { if (draggingChart) pickRankFromChart(e); });
+    window.addEventListener("mouseup", () => { draggingChart = false; });
+
+    // Load an initial sample on startup so it's immediately interactive
+    generateSample("geo");
+  </script>
+</body>
+</html>
