@@ -4,7 +4,7 @@
  Using SVD to highlight blind spot findings in chest radiographs (CXR)
 
 In math: 
-**SVD Image Rank-k Explorer** — Low-rank ($) Singular Value Decomposition (SVD) approximations of imaging.
+**SVD Image Rank-k Explorer** — Low-rank Singular Value Decomposition (SVD) approximations of imaging.
 
 Example for case of lung nodules (You can see many lung nodules that are more apparent on the substraction image):
 
